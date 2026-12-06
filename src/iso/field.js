@@ -3,7 +3,8 @@
 //   blockers (gameplay hazards)       - always red / orange singlets, each with its own silhouette and telegraph (see view.js)
 // Sprites are drawn in code (16 x 32, feet on row 30, centred on column 8) and memoised; actors come from a pool.
 import { S } from './cfg.js';
-import { cv, R, pxl, outlined, hash } from './gfx.js';
+import { getSheet, getFrame } from '../sprites/atlas-loader.js';
+import { cv, R, pxl, outlined, hash, recolorTeal } from './gfx.js';
 import { PI } from './palette.js';
 import { mulberry32 } from '../util/rng.js';
 
@@ -25,10 +26,31 @@ function digit(x, d, ox, oy, col) { const g = DIG[d]; for (let i = 0; i < 15; i+
 export function racerFrame({ look, frame = 0, pose = 'run', dir = 'b', side = 1 }) {
   const L = look, key = `r${L.skin}${L.sing}${L.short}${L.build}${L.head}${L.num}${L.hot ? 1 : 0}|${frame & 3}${pose}${dir}${side}`;
   return once(key, () => {
+    const sing = (L.hot ? HOT : SING)[L.sing % (L.hot ? 4 : SING.length)];
+    if (!L.hot && (pose === 'idle' || pose === 'run' || pose === 'jog') && getSheet('iso_racers_cast')) {
+      const arch = HEAD[L.head & 3] === 'hijab' ? 3 : L.build === 1 ? 2 : (L.num & 1);
+      const name = `c${arch}_${pose === 'idle' ? 'idle' : 'run'}_${frame & 1}`;
+      return { canvas: recolorTeal(getFrame('iso_racers_cast', name), sing), ox: -16, oy: -36 };
+    }
+    if (getSheet('iso_racers')) {
+      const hw = HEAD[L.head & 3];
+      let bobY = 0;
+      let name;
+      if (pose === 'idle') name = 'idle_' + ([0, 1, 2, 1][frame & 3]);
+      else if (pose === 'sit') name = 'sit';
+      else if (pose === 'weave') name = side < 0 ? 'weave_l' : 'weave_r';
+      else if (pose === 'elbow') name = 'elbow_' + (frame & 1);
+      else if (pose === 'selfie') name = 'selfie_' + (frame & 1);
+      else if (pose === 'limp') name = 'limp_' + (frame & 1);
+      else if (!L.hot && hw === 'hijab') { name = 'hijab_1'; bobY = -(frame & 1); }
+      else if (!L.hot && hw === 'cap') { name = 'cap_0'; bobY = -(frame & 1); }
+      else name = 'run_' + (frame & 3);
+      return { canvas: recolorTeal(getFrame('iso_racers', name), sing, { bobY }), ox: -16, oy: -36 };
+    }
     const [c, x] = cv(16, 32);
-    const sk = SKIN[L.skin % 4], skd = mulHex(sk, 0.78), sing = (L.hot ? HOT : SING)[L.sing % (L.hot ? 4 : SING.length)], sh = SHORTS[L.short % 4];
+    const sk = SKIN[L.skin % 4], skd = mulHex(sk, 0.78), sh = SHORTS[L.short % 4];
     const st = L.build === 1, tx0 = st ? 4 : 5, tw = st ? 8 : 6, f = frame & 3;
-    const fast = pose === 'elbow' || pose === 'run', lift = [0, fast ? 3 : 2, 0, 0][f], rlift = [0, 0, 0, fast ? 3 : 2][f];
+    const fast = pose === 'elbow' || pose === 'run', idle = pose === 'idle', lift = idle ? 0 : [0, fast ? 3 : 2, 0, 0][f], rlift = idle ? 0 : [0, 0, 0, fast ? 3 : 2][f];
     let lean = 0, tilt = 0;
     if (pose === 'limp') { lean = 1; tilt = f & 1; }
     if (pose === 'sit') return sitSprite(L, sk, skd, sing, sh);
@@ -105,7 +127,7 @@ export function lookFor(i, cfg) {
 }
 
 // ----- ambient field: a pool of runners that drift relative to the player (some faster, some slower) on the road edges and kerb pavement
-const EDGE_X = [-3.55, -3.2, 3.2, 3.55, -4.3, -4.9, 4.4, 4.9];
+const EDGE_X = [-3.55, -3.35, -3.15, -3.0, 3.0, 3.15, 3.35, 3.55];
 export class Field {
   constructor(seed = 7) {
     this.rnd = mulberry32(seed); this.cfg = null;

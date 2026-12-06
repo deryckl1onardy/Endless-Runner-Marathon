@@ -817,9 +817,10 @@ export class IsoView {
     if (!game.paused && game.gm.state !== 'menu') this.field.update(dt, cz, L.waters);
     const startBoost = 1 + (cfgF.start - 1) * clamp(1 - cz / 140, 0, 1);
     const n = Math.min(this.field.a.length, Math.round(cfgF.density * startBoost));
+    const menu = game.gm.state === 'menu';
     let near = 0;
     const draw = (look, x, z, rate, k) => {
-      const spr = racerFrame({ look, frame: Math.floor(t * rate + k) & 3, pose: 'run' });
+      const spr = racerFrame({ look, frame: Math.floor(t * (menu ? 2.4 : rate) + k) & 3, pose: menu ? 'idle' : 'run' });
       const px = this.sx(x, z), py = this.sy(x, z);
       if (Math.abs(z - rs.dist) < 6 && Math.abs(x - rs.laneX) < 6) near++;
       if (!this.onScreen(spr, px, py, 8)) return;

@@ -96,3 +96,25 @@ export function hash(a, b = 0, c = 0) {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+
+// Draw an atlas frame onto a fresh canvas and optionally tint teal (#2fa896-like) shirt pixels to targetHex.
+export function recolorTeal(frame, targetHex, { bobY = 0 } = {}) {
+  const [c, ctx] = cv(frame.w, frame.h);
+  ctx.drawImage(frame.image, frame.x, frame.y, frame.w, frame.h, 0, bobY, frame.w, frame.h);
+  if (!targetHex) return c;
+  const n = parseInt(targetHex.slice(1), 16);
+  const tr = (n >> 16) & 255, tg = (n >> 8) & 255, tb = n & 255;
+  const img = ctx.getImageData(0, 0, frame.w, frame.h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (g > r + 18 && b > r + 10) {
+      const k = Math.max(0.55, Math.min(1.35, (0.299 * r + 0.587 * g + 0.114 * b) / 128));
+      d[i] = Math.min(255, (tr * k) | 0);
+      d[i + 1] = Math.min(255, (tg * k) | 0);
+      d[i + 2] = Math.min(255, (tb * k) | 0);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
