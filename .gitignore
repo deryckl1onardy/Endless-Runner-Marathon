@@ -1,0 +1,8 @@
+node_modules/
+dist/
+tools/stacks/_work/
+__pycache__/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+*.log
