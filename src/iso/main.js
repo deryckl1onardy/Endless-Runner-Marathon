@@ -22,7 +22,12 @@ async function boot() {
   dctx.fillStyle = '#2b1a14'; dctx.fillRect(0, 0, display.width, display.height);
 
   await loadSheets(['ui', 'font']);
-  await loadSheet('iso_runner').catch(() => {});
+  await Promise.all([
+    loadSheet('iso_runner').catch(() => {}),
+    loadSheet('iso_npc').catch(() => {}),
+    loadSheet('iso_racers').catch(() => {}),
+    loadSheet('iso_racers_cast').catch(() => {}),
+  ]);
   await loadStacks(['bajaj', 'moto', 'gerobak', 'cone', 'bollard', 'barrier', 'crate', 'tree', 'planter', 'rombong', 'tumpukan', 'kurir', 'lampion', 'angkot', 'troli', 'rakkain', 'scooter_red', 'scooter_teal', 'scooter_orange', 'scooter_white', 'bis', 'sedan_white', 'sedan_silver', 'sedan_taxi']);
 
   // internal canvas: fixed width, viewport-adaptive height; device-pixel display canvas filled with nearest-neighbour

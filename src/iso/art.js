@@ -2,7 +2,8 @@
 // Everything is drawn at the world's pixel density (1.75 m person = ~26 px) so nothing mixes pixel scales.
 // Each builder returns {canvas, ox, oy} where (ox, oy) is the offset from the ground contact point to the canvas corner.
 import { S, HM } from './cfg.js';
-import { cv, R, pxl, outlined, wallLeft, wallRight, topFace, hash } from './gfx.js';
+import { getSheet, getFrame } from '../sprites/atlas-loader.js';
+import { cv, R, pxl, outlined, wallLeft, wallRight, topFace, hash, recolorTeal } from './gfx.js';
 import { PI, mul, css } from './palette.js';
 
 const cache = new Map();
@@ -117,6 +118,12 @@ const HAIR = [PI.ink, PI.ink, PI.brown, PI.maroon];
 
 export function personFrame({ v = 0, dir = 'b', frame = 0, act = 'walk', bib = false, acc = '' }) {
   return memo(`p${v}${dir}${frame}${act}${bib}${acc}`, () => {
+    if (getSheet('iso_npc')) {
+      const name = act === 'cheer' ? 'cheer_' + (frame & 1)
+        : act === 'fan' ? 'fan_' + (frame & 1)
+        : (dir === 'b' ? 'walk_b_' : 'walk_f_') + (frame & 3);
+      return { canvas: recolorTeal(getFrame('iso_npc', name), SHIRTS[v % SHIRTS.length]), ox: -16, oy: -38 };
+    }
     const [c, x] = cv(12, 28);
     const sh = SHIRTS[v % SHIRTS.length], pa = PANTS[(v >> 1) % PANTS.length], hair = HAIR[v % HAIR.length];
     const skin = v % 3 === 0 ? PI.skin : v % 3 === 1 ? PI.skinHi : PI.skinDk;
@@ -208,6 +215,10 @@ export function catFrame(f) {
 const JERSEY = [PI.yellow, '#2fa896', '#d63a2f', '#f4f0e2', '#ea8420'];
 export function cyclistFrame(dir, f, v = 0) {
   return memo(`cy${dir}${f}${v}`, () => {
+    if (getSheet('iso_npc')) {
+      const name = dir === 'b' ? 'cyclist_b' : 'cyclist_f';
+      return { canvas: recolorTeal(getFrame('iso_npc', name), null, { bobY: -(f & 1) }), ox: -16, oy: -38 };
+    }
     const [c, x] = cv(22, 30);
     const away = dir === 'b';
     // wheels (iso ellipses are skewed; a tall thin ellipse along the travel direction reads right)

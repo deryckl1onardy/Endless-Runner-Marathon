@@ -6,7 +6,8 @@
 //   bunting / hanging cloth / garments / vendor call bubbles - the cloth that moves in the breeze (animated at draw time)
 // Everything is nearest-neighbour pixel art; nothing here fades content in.
 import { S, HM } from './cfg.js';
-import { cv, R, pxl, outlined, wallLeft, wallRight, topFace, hash } from './gfx.js';
+import { getSheet, getFrame } from '../sprites/atlas-loader.js';
+import { cv, R, pxl, outlined, wallLeft, wallRight, topFace, hash, recolorTeal } from './gfx.js';
 import { PI, hexToRgb } from './palette.js';
 import { drawText, measureText } from '../ui/font.js';
 import { boxProp } from './art.js';
@@ -286,6 +287,10 @@ export function jpoRailBay(side) {
 // Porter (kuli panggul): walking away (up-right) bent under a huge cream sack on the shoulders. 24 x 36, feet on the last row.
 export function porterFrame(f, v = 0) {
   return once(`porter${f & 3}${v}`, () => {
+    if (getSheet('iso_npc')) {
+      const shirt = [TC.teal, TC.orange, TC.blue][v % 3];
+      return { canvas: recolorTeal(getFrame('iso_npc', 'porter_' + (f & 1)), shirt), ox: -16, oy: -38 };
+    }
     const [c, x] = cv(26, 38);
     const sw = [0, 2, 0, -2][f & 3], bob = f & 1;
     const skin = [PI.skin, PI.skinDk, PI.skinHi][v % 3], pants = [PI.maroon, PI.iron, '#5b4f3e'][v % 3], shirt = [TC.teal, TC.orange, TC.blue][v % 3];
