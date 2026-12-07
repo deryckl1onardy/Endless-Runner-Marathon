@@ -21,6 +21,13 @@ npm run preview    # serve the build
 Sound and haptics toggles live on the menu and in the pause panel (saved in localStorage). The best result
 is saved as `lariTerus.best`.
 
+## Pace multiplier (prototype branch)
+
+Every metre and coin scores at gorengan x pace. Pace tiers are x1, x1.5, x2, x3, x4 (the HUD panel next to stamina shows the
+total and a meter to the next tier). The meter fills while you sprint and when you clear a hazard in your lane or the next one
+(three times as much while sprinting). It leaks after 1.2 s of jogging. Running the stamina dry costs half a tier, an elbow one
+tier, a lost heart all of it. Tune it in `CFG.pace` (`src/config.js`); the logic is `src/game/pace.js`.
+
 ## Debug
 
 - `` ` `` toggles the debug overlay.

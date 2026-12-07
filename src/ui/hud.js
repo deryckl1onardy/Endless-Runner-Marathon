@@ -6,6 +6,7 @@ import { P } from '../sprites/palette.js';
 import { drawText, measureText } from './font.js';
 import { slice9, sprite } from './widgets.js';
 import { getFrame } from '../sprites/atlas-loader.js';
+import { TIERS } from '../game/pace.js';
 
 const M = 6, ROW1 = 6, ROW2 = 26, PH = 16, SEGS = 10;
 const BANNER_T = 2.4;
@@ -23,15 +24,19 @@ export class Hud {
     run.on('hit', (d) => { this.breakIdx = d.hearts; this.breakT = 0; this.shake = 0.3; });
     run.on('sectionStart', (d) => { this.banner = { name: String(d.name).toUpperCase(), t: 0 }; });
     run.on('restart', () => this.reset());
+    run.on('paceUp', () => { this.pacePop = 0.2; });
+    run.on('paceLost', () => { this.paceLostT = 0.6; });
   }
 
-  reset() { this.bump = 0; this.bumpSecondary = 0; this.breakT = -1; this.breakIdx = -1; this.shake = 0; this.banner = null; this.t = 0; }
+  reset() { this.bump = 0; this.bumpSecondary = 0; this.breakT = -1; this.breakIdx = -1; this.shake = 0; this.banner = null; this.t = 0; this.pacePop = 0; this.paceLostT = 0; }
 
   update(dt) {
     this.t += dt;
     this.bump = Math.max(0, this.bump - dt);
     this.bumpSecondary = Math.max(0, this.bumpSecondary - dt);
     this.shake = Math.max(0, this.shake - dt);
+    this.pacePop = Math.max(0, this.pacePop - dt);
+    this.paceLostT = Math.max(0, this.paceLostT - dt);
     if (this.breakT >= 0) this.breakT += dt;
     if (this.banner) { this.banner.t += dt; if (this.banner.t > BANNER_T) this.banner = null; }
   }
@@ -92,18 +97,31 @@ export class Hud {
     const onName = low ? (flash ? 'seg_red' : 'seg_amber') : frac < 0.5 ? 'seg_amber' : 'seg_on';
     for (let i = 0; i < SEGS; i++) sprite(ctx, i < lit ? onName : 'seg_off', sx + 5 + lw + 4 + i * 6, ROW2 + 4.5 | 0);
 
-    if (run.multiplier > 1) {
+    // ---- pace panel (prototype): the TOTAL score multiplier (gorengan x pace), the pace meter toward the next tier (teal, gold
+    // at the top tier) and, while a gorengan runs, its seconds as yellow ticks under the number. Always shown, so x1 teaches it.
+    {
       const mx = sx + sw + 4;
-      const ticks = Math.ceil(run.multTime - 1e-6);
-      const label2 = 'x' + run.multiplier;
-      const mw = 5 + measureText(label2, 2) + 5 + 5 * 4 + 4;
-      const pop = this.bumpSecondary > 0 ? 1 : 0;
+      const total = run.scoreMultiplier;
+      const label2 = 'x' + (Number.isInteger(total) ? total : total.toFixed(1));
+      const tw = Math.max(measureText('x1.5', 1, true), measureText(label2, 1, true));
+      const SEG = 5, mw = 5 + tw + 4 + SEG * 4 - 1 + 5;
+      const pop = this.pacePop > 0 || this.bumpSecondary > 0 ? 1 : 0;
       slice9(ctx, 'panel', mx - pop, ROW2 - pop, mw + 2 * pop, PH + 2 * pop, 4);
-      drawText(ctx, label2, mx + 5, ROW2 + 1, { color: P.yellow, scale: 2 });
-      const tx = mx + 5 + measureText(label2, 2) + 5;
-      for (let i = 0; i < 5; i++) {
-        ctx.fillStyle = i < ticks ? P.yellow : '#4d3023';
-        ctx.fillRect(tx + i * 4, ROW2 + 4, 3, 8);
+      const top = run.paceTier >= TIERS.length - 1;
+      const lost = this.paceLostT > 0 && Math.floor(this.paceLostT * 12) % 2 === 0;
+      const col = lost ? '#ff8a78' : run.multiplier > 1 ? P.yellow : top ? P.gold : P.white;
+      drawText(ctx, label2, mx + 5, ROW2 + 4 - pop, { color: col, tabular: true });
+      if (run.multiplier > 1) {
+        const ticks = Math.ceil(run.multTime - 1e-6);
+        ctx.fillStyle = P.yellow;
+        for (let i = 0; i < ticks; i++) ctx.fillRect(mx + 5 + i * 4, ROW2 + 12, 3, 1);
+      }
+      const frac = top ? 1 : run.pace - run.paceTier;
+      const lit = Math.floor(frac * SEG + 1e-6);
+      const bx = mx + 5 + tw + 4, glow = top && Math.floor(this.t * 6) % 2 === 0;
+      for (let i = 0; i < SEG; i++) {
+        ctx.fillStyle = i < lit ? (top ? (glow ? P.gold : P.yellow) : P.teal) : '#4d3023';
+        ctx.fillRect(bx + i * 4, ROW2 + 4, 3, 8);
       }
     }
 

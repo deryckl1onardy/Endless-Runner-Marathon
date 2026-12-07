@@ -56,6 +56,18 @@ export const CFG = {
     sprintMul: 1.4, exhaustMul: 0.85, exhaustTime: 1.2, stumbleMul: 0.5,
   },
 
+  // pace multiplier (prototype, see game/pace.js): tiers x1 / x1.5 / x2 / x3 / x4, one tier = 1.0 of meter
+  pace: {
+    sprintFill: 0.2,     // meter per second while sprinting
+    pass: 0.1,           // a hazard in your lane or the next one, cleared while jogging
+    passSprint: 0.3,     // ...cleared while sprinting
+    passBehind: 0.4,     // m behind the runner's centre at which a hazard counts as cleared
+    grace: 1.2,          // s after a sprint ends before the meter starts to leak
+    leak: 0.08,          // meter per second lost while jogging (after the grace)
+    bumpLoss: 1,         // an elbow: one tier
+    exhaustLoss: 0.5,    // running the stamina dry: half a tier
+  },
+
   hearts: 3,
   invuln: 1.2,                 // s of invulnerability (blinking) after a hit
   pickup: { rx: 0.95, rz: 1.15, ry: 0.9 },   // generous grab radii around the runner

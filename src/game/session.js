@@ -14,6 +14,7 @@ import { buildLevel, timeAtDist } from './levels/build.js';
 import { validate } from './levels/validate.js';
 import { resolveCollisions } from './collision.js';
 import { collectPickups } from './collectibles.js';
+import { bindPace, updatePace } from './pace.js';
 import { GameManager } from './gameManager.js';
 import { Hud } from '../ui/hud.js';
 import { AudioEngine } from '../engine/audio.js';
@@ -31,6 +32,7 @@ export function createSession({ display, off, district, validateSpeed = CFG.spee
   const run = new RunState();
   player.emit = (ev, data) => run.emit(ev, data);
   bindHaptics(run);
+  bindPace(run);
 
   let runCount = 1;
   let level = buildLevel(district, CFG.seed);
@@ -136,6 +138,7 @@ export function createSession({ display, off, district, validateSpeed = CFG.spee
     world.update(dt, ctx);
     resolveCollisions(ctx);
     collectPickups(ctx);
+    updatePace(ctx, dt);
     run.update(dt, player);
     if (run.endless && !run.ended) {                  // endless: the gantry is a lap mark, the loop point a little way past it
       if (!run.lapFlag && player.dist >= level.finishZ) { run.lapFlag = true; run.emit('lap', { lap: run.lap }); }
@@ -200,7 +203,7 @@ export function createSession({ display, off, district, validateSpeed = CFG.spee
       `${gm.state} ${player.label}${game.paused ? ' (frozen)' : ''}`,
       `spd ${player.speed.toFixed(1)} m/s  h ${player.h.toFixed(2)}`,
       `stm ${player.stamina.value.toFixed(0)}${player.stamina.low ? ' LOW' : ''}  lane ${player.lane}`,
-      `hp ${run.hearts}  coins ${run.coins}  sc ${run.score} x${run.multiplier}`,
+      `hp ${run.hearts}  coins ${run.coins}  sc ${run.score} x${run.multiplier}  pace ${run.pace.toFixed(2)} x${run.paceMul}`,
       `${(run.section || '-')}  ${player.dist.toFixed(0)}m`,
       `fps ${game.fps.toFixed(0)}  H ${CFG.H}  x${game.scale.toFixed(2)}`,
     ];

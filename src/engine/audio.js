@@ -114,6 +114,9 @@ export class AudioEngine {
     for (let i = 0; i < 9; i++) this.noise({ type: 'highpass', f0: 5000, dur: 0.02, t: 0.03 + i * 0.055 + rnd(0, 0.03), gain: rnd(0.05, 0.12), attack: 0.001 });
     this.tone({ f0: 659, dur: 0.07, gain: 0.07 }); this.tone({ f0: 988, t: 0.07, dur: 0.14, gain: 0.07 });
   }
+  // pace tier up: a rising arpeggio that climbs with the tier; pace lost: a short falling slide
+  paceUp(tier) { const base = 523 * Math.pow(2, (tier - 1) / 6); [0, 0.06, 0.12].forEach((t, i) => this.tone({ f0: base * [1, 1.26, 1.5][i], t, dur: 0.09, gain: 0.07 })); }
+  paceLost() { this.tone({ type: 'triangle', f0: 660, f1: 220, dur: 0.3, gain: 0.08 }); }
   hit() {
     this.tone({ type: 'sine', f0: 130, f1: 38, dur: 0.28, gain: 0.4 });
     this.noise({ f0: 1000, f1: 400, q: 0.8, dur: 0.18, gain: 0.3, attack: 0.002 });
@@ -257,6 +260,8 @@ export class AudioEngine {
     on('sprintStart', () => this.whoosh());
     on('exhausted', () => this.pant());
     on('multiplierEnd', () => this.multEnd());
+    on('paceUp', (d) => this.paceUp(d.tier));
+    on('paceLost', () => this.paceLost());
   }
 
   setState(s) { this.state = s; }

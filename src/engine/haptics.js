@@ -16,4 +16,5 @@ export function bindHaptics(run) {
   run.on('hit', () => vibrate(40));
   run.on('pickup', () => vibrate(10));
   run.on('laneChange', () => vibrate(8));
+  run.on('paceUp', () => vibrate([12, 40, 12]));
 }
