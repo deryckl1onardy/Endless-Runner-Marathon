@@ -66,6 +66,10 @@ export const CFG = {
     leak: 0.08,          // meter per second lost while jogging (after the grace)
     bumpLoss: 1,         // an elbow: one tier
     exhaustLoss: 0.5,    // running the stamina dry: half a tier
+    // near miss ("NYARIS!"): a blocker you were still in front of with this little room left, a jump that clears the top by less than
+    // nearClear, or a slide started this late under a sign. Pays pace and points (points x the multiplier).
+    nearGap: 2.2, nearClear: 0.3, nearSlide: 0.22,
+    nearPace: 0.35, nearScore: 25,
   },
 
   hearts: 3,

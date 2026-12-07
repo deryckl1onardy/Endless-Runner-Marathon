@@ -18,6 +18,7 @@ import { bakeMonas, drawFlameFlicker, drawJet, CONFETTI, MONAS } from './monas.j
 import { deerFrame, kiteFrame, rideSprite } from './medan.js';
 import { Field, racerFrame, drawPaceBalloon, drawSparkle } from './field.js';
 import { bakeWaterTable } from './water.js';
+import { Chatter } from './chatter.js';
 
 const AHEAD = 85, BEHIND = 48;                 // metres of statics kept baked around the runner (the screen sees ~ -30 .. +65)
 
@@ -49,6 +50,7 @@ export class IsoView {
     game.run.on('finish', () => this.burstConfetti());
     game.run.on('lap', () => this.burstConfetti());
     game.run.on('wrap', () => { this.troupes.clear(); this.resetTrains(); });
+    this.chatter = new Chatter(this);                         // NPC speech bubbles (prototype)
     this.skyRgb = scene.route.map((d) => d.tint.sky.map(hexToRgb));
     this.skyBands = scene.route[0].tint.sky.slice();
   }
@@ -172,6 +174,7 @@ export class IsoView {
     this.shadowFns = [];
     this.items.sort((a, b) => a.k - b.k);
     for (const it of this.items) it.f();
+    this.chatter.draw(ctx, sdt, rs);                          // speech bubbles sit on top of the diorama, under the screens
 
     this.drawWipe();
     if (this.hitFlash > 0) { ctx.globalAlpha = Math.min(1, this.hitFlash * 1.2); ctx.fillStyle = PI.red; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }

@@ -14,7 +14,7 @@ export const TIERS = [1, 1.5, 2, 3, 4];
 const TOP = TIERS.length - 1;
 
 export function resetPace(run) {
-  run.pace = 0; run.paceTier = 0; run.paceMul = 1; run.paceMax = 0; run.paceIdle = 0;
+  run.pace = 0; run.paceTier = 0; run.paceMul = 1; run.paceMax = 0; run.paceIdle = 0; run.nearMisses = 0;
 }
 
 function setPace(run, v) {
@@ -33,6 +33,21 @@ function setPace(run, v) {
 
 export const addPace = (run, n) => setPace(run, run.pace + n);
 
+// Near miss bookkeeping, per hazard (h.pm, reset by Hazard.init). Decided while the hazard is in front of / under the runner, paid when
+// it is cleared without a hit (updatePace). Puddles and elbows never count.
+function watchNear(h, r, b, player, c) {
+  if (r.kind === 'puddle' || r.damage === 'bump' || h.spent) return;
+  const lateral = b.laneX + b.halfW > r.x0 && b.laneX - b.halfW < r.x1;
+  if (!lateral) return;
+  const gap = r.z0 - b.zFront;                                // metres of road left before the hazard's face
+  const over = b.zFront > r.z0 && b.zBack < r.z1;             // the runner is level with it
+  const pm = h.pm || (h.pm = { near: null });
+  if (r.kind === 'full') { if (gap >= 0 && gap < c.nearGap && !player.airborne) pm.near = 'swerve'; return; }
+  if (!over) return;
+  if (r.kind === 'low' && b.h - r.height >= 0 && b.h - r.height < c.nearClear) pm.near = pm.near || 'jump';
+  if (r.kind === 'high' && player.state === 'SLIDE' && pm.slideT == null) { pm.slideT = player.stateT; if (pm.slideT < c.nearSlide) pm.near = 'slide'; }
+}
+
 // Penalties, wired to RunState events once per session (listeners survive a reset).
 export function bindPace(run) {
   run.on('hit', () => { if (run.pace > 0) { setPace(run, 0); run.emit('paceLost'); } });
@@ -48,9 +63,11 @@ export function updatePace(ctx, dt) {
 
   // hazards the runner has just got past, in their lane or the next one, without being hurt by them
   const line = player.dist - c.passBehind;
+  const b = player.box();
   for (const h of world.hazards) {
     if (h.passed || h.live === false) continue;
     const r = h.rect();
+    watchNear(h, r, b, player, c);
     if (r.z1 >= line) continue;
     h.passed = true;
     if (h.spent || player.invuln > 0 || r.z1 < player.pd - c.passBehind - 1) continue;   // hit it, blinking through it, or already behind (seek, lap wrap)
@@ -58,6 +75,12 @@ export function updatePace(ctx, dt) {
     if (Math.abs(cx - player.laneX) > CFG.lane.width + 0.3) continue;      // two lanes away: nothing was dodged
     addPace(run, player.sprinting ? c.passSprint : c.pass);
     run.emit('paceDodge', { sprint: player.sprinting });
+    if (h.pm && h.pm.near) {
+      addPace(run, c.nearPace);
+      run.addScore(c.nearScore);
+      run.nearMisses++;
+      run.emit('nearMiss', { type: h.type, how: h.pm.near, x: player.laneX, z: player.dist, sprint: player.sprinting });
+    }
   }
 
   if (player.sprinting) {
