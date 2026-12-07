@@ -2,6 +2,7 @@
 // Events: hit, pickup, stumble, land, jump, slide, laneChange, sprintStart, exhausted, pigeons,
 // bajajBlink, sectionStart, finish, runEnded (+ multiplierEnd, restart).
 import { CFG } from '../config.js';
+import { resetPace } from './pace.js';
 
 export class RunState {
   constructor() { this.listeners = {}; this.reset(); }
@@ -32,14 +33,15 @@ export class RunState {
     this.time = 0;
     this.stamina = 1;                         // 0..1 mirror of the player's stamina, for the HUD
     this.endless = false; this.lap = 0; this.loopBase = 0; this.lapFlag = false;   // endless: laps completed and the metres run on earlier laps
+    resetPace(this);                          // pace multiplier (game/pace.js)
   }
 
   get score() { return Math.floor(this._score); }
-  get scoreMultiplier() { return this.multiplier; }
+  get scoreMultiplier() { return this.multiplier * this.paceMul; }    // gorengan x pace
   get total() { return this.loopBase + this.distance; }            // metres run in all, laps included
   get active() { return !this.ended && !this.finished; }
 
-  addScore(n) { this._score += n * this.multiplier; }
+  addScore(n) { this._score += n * this.scoreMultiplier; }
   startMultiplier(mul, secs) { this.multiplier = mul; this.multTime = Math.max(this.multTime, secs); }
 
   update(dt, player) {
@@ -54,7 +56,7 @@ export class RunState {
     if (!this.finished) {
       const dd = Math.max(0, player.dist - this.distance);
       this.distance = player.dist;
-      this._score += dd * this.multiplier;
+      this._score += dd * this.scoreMultiplier;
     }
   }
 

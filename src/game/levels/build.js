@@ -8,6 +8,7 @@
 // distance shown by the HUD is scaled so the finish reads exactly 42.195 km (`kmScale`).
 import { CFG } from '../../config.js';
 import { mulberry32 } from '../../util/rng.js';
+import { riskify } from './risk.js';
 
 const LANE = CFG.lane.width;
 export const laneX = (l) => l * LANE;
@@ -101,6 +102,7 @@ export function buildLevel(arg, seed = CFG.seed, opts = {}) {
   L.pickups.sort((a, b) => a.z - b.z);
   if (isRoute && L.finishZ > 0) L.kmScale = RACE_M / L.finishZ;
   if (L.lap > 0 && L.finishZ > 0) densify(L, mulberry32((seed ^ 0x51ed) >>> 0), L.lap);
+  if (opts.risk !== false && L.finishZ > 0) riskify(L, mulberry32((seed ^ 0x7157) >>> 0));   // rewards on the risky lane (prototype)
   L.sectionAt = (z) => { for (const s of L.sections) if (z < s.z1) return s; return L.sections[L.sections.length - 1]; };
   // blend(z) -> { a, b, w }: district indices and how far (0..1, eased) the picture has moved from a to b
   L.blend = (z) => {

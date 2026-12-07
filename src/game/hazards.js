@@ -81,7 +81,7 @@ export class Hazard {
     this.lane = item.lane || 0; this.to = item.to != null ? item.to : null;
     this.x = laneX(this.lane); this.z = item.z;
     this.item = item;
-    this.state = 'idle'; this.t = 0; this.spent = false; this.done = false; this.dir = 0; this.live = true;
+    this.state = 'idle'; this.t = 0; this.spent = false; this.done = false; this.dir = 0; this.live = true; this.passed = false; this.pm = null;
     this.armGap = item.gap || d.blinkGap || 0;
     this.ph = (item.z * 0.37) % 6.28; this.lt = 0; this.then = item.then != null ? item.then : null; this.chained = false;
     if (d.move === 'elbow') { this.live = false; this.state = 'wait'; }
